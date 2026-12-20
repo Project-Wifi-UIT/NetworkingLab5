@@ -1,4 +1,4 @@
-﻿namespace Bai01
+namespace Bai01
 {
     partial class Form1
     {
@@ -150,7 +150,7 @@
             Controls.Add(rtbBody);
             Controls.Add(btnSend);
             Name = "Form1";
-            Text = "Form1";
+            Text = "Bài 1 · SMTP";
             ResumeLayout(false);
             PerformLayout();
         }

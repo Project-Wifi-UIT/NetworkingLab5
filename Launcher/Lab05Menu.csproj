@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Bai01/Bai01.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../Bai23/Bai23.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../Lab5/QuanLyPhongVe/QuanLyPhongVe.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../Lab05_Bai05/Lab05_Bai05/Lab05_Bai05.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../Lab05_Bai06_EmailClient/EmailClient.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <!-- Sao chép mỗi bài vào thư mục riêng để giữ các DLL và tài nguyên đi cùng chương trình. -->
+  <Target Name="CopyExerciseApplications" AfterTargets="Build">
+    <MSBuild Projects="@(ProjectReference)" Targets="GetTargetPath" Properties="Configuration=$(Configuration)" BuildInParallel="true">
+      <Output TaskParameter="TargetOutputs" ItemName="ExerciseTarget" />
+    </MSBuild>
+    <ItemGroup>
+      <ExerciseOutput Include="%(ExerciseTarget.RootDir)%(ExerciseTarget.Directory)**/*" Exclude="%(ExerciseTarget.RootDir)%(ExerciseTarget.Directory)**/*.db*;%(ExerciseTarget.RootDir)%(ExerciseTarget.Directory)**/*.eml;%(ExerciseTarget.RootDir)%(ExerciseTarget.Directory)**/*.WebView2/**">
+        <ExerciseName>%(ExerciseTarget.Filename)</ExerciseName>
+      </ExerciseOutput>
+    </ItemGroup>
+    <Copy SourceFiles="@(ExerciseOutput)"
+          DestinationFiles="@(ExerciseOutput->'$(OutDir)Exercises/%(ExerciseName)/%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+</Project>

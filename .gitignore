@@ -2,3 +2,8 @@
 bin/
 obj/
 *.log
+
+*.csproj.user
+*.db
+*.eml
+.env

@@ -6,12 +6,14 @@ namespace Bai23
         ///  The main entry point for the application.
         /// </summary>
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
             // To customize application configuration such as set high DPI settings or default font,
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
-            Application.Run(new Form1());
+            var form = new Form1();
+            if (args.Length == 1) form.SelectProtocol(args[0]);
+            Application.Run(form);
         }
     }
 }

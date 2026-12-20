@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="Launcher/Lab05Menu.csproj" />
+  <Project Path="Bai01/Bai01.csproj" />
+  <Project Path="Bai23/Bai23.csproj" />
+  <Project Path="Lab5/QuanLyPhongVe/QuanLyPhongVe.csproj" />
+  <Project Path="Lab05_Bai05/Lab05_Bai05/Lab05_Bai05.csproj" />
+  <Project Path="Lab05_Bai06_EmailClient/EmailClient.csproj" />
+</Solution>

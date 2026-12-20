@@ -14,6 +14,17 @@ namespace Bai23
             CauHinhListView();
         }
 
+        internal void SelectProtocol(string mode)
+        {
+            if (mode is not ("--imap" or "--pop3")) return;
+            bool imap = mode == "--imap";
+            Text = imap ? "Bài 2 · IMAP" : "Bài 3 · POP3";
+            btnLoginIMAP.Visible = imap;
+            btnLoginPOP.Visible = !imap;
+            btnLoginPOP.Location = btnLoginIMAP.Location;
+            AcceptButton = imap ? btnLoginIMAP : btnLoginPOP;
+        }
+
         private void CauHinhListView()
         {
             lvEmails.View = View.Details;
@@ -46,7 +57,7 @@ namespace Bai23
                     await client.ConnectAsync("imap.gmail.com", 993, true);
                     await client.AuthenticateAsync(email, password);
 
-                    var inbox = client.Inbox;
+                    var inbox = client.Inbox ?? throw new InvalidOperationException("Không tìm thấy hộp thư đến.");
                     await inbox.OpenAsync(FolderAccess.ReadOnly);
 
                     lblTotal.Text = inbox.Count.ToString();
