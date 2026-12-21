@@ -76,12 +76,34 @@ internal static class TicketEmail
         int port = account != null ? 587 : int.Parse(Environment.GetEnvironmentVariable("CINEMA_SMTP_PORT") ?? "587");
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         using var smtp = new SmtpClient();
-        await smtp.ConnectAsync(host!, port, port == 465 ? SecureSocketOptions.SslOnConnect
-            : SecureSocketOptions.StartTls, timeout.Token);
-        await smtp.AuthenticateAsync(from, account?.Password ?? Required("CINEMA_SMTP_PASSWORD"), timeout.Token);
+        await LoginAsync(smtp, host!, port, from, account?.Password ?? Required("CINEMA_SMTP_PASSWORD"), timeout.Token);
         await smtp.SendAsync(message, timeout.Token);
         return "Máy chủ SMTP đã nhận thư.";
     }
+
+    internal static async Task VerifyAsync(GmailAccount account, CancellationToken cancellation)
+    {
+        using var smtp = new SmtpClient();
+        await LoginAsync(smtp, "smtp.gmail.com", 587, account.Address, account.Password, cancellation);
+    }
+
+    private static async Task LoginAsync(SmtpClient smtp, string host, int port, string user, string password,
+        CancellationToken cancellation)
+    {
+        await smtp.ConnectAsync(host, port, port == 465 ? SecureSocketOptions.SslOnConnect
+            : SecureSocketOptions.StartTls, cancellation);
+        await smtp.AuthenticateAsync(user, password, cancellation);
+    }
+
+    internal static string Explain(Exception error) => error switch
+    {
+        MailKit.Security.AuthenticationException => "Đăng nhập thất bại. Kiểm tra địa chỉ Gmail và mật khẩu ứng dụng Google.",
+        MailKit.Security.SslHandshakeException => "Lỗi TLS. Kiểm tra giờ hệ thống và chứng chỉ mạng.",
+        OperationCanceledException => "Hết thời gian kết nối. Kiểm tra mạng và thử lại.",
+        System.Net.Sockets.SocketException => "Không kết nối được máy chủ SMTP. Kiểm tra mạng và cổng SMTP.",
+        SmtpCommandException ex => $"Máy chủ SMTP từ chối yêu cầu (mã {(int)ex.StatusCode}).",
+        _ => $"Lỗi {error.GetType().Name}. Kiểm tra cấu hình gửi thư."
+    };
 
     private static string Required(string key) =>
         Environment.GetEnvironmentVariable(key) ?? throw new InvalidOperationException(key);
