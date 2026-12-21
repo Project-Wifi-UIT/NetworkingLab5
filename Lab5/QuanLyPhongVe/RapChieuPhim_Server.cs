@@ -45,7 +45,8 @@ namespace Task_4
         private readonly Dictionary<Guid, PendingInvoice> invoices = new();
         private readonly Dictionary<Guid, string> staffRecipients = new();
 
-        private sealed record PendingInvoice(TicketInvoice Invoice, CinemaConnection Recipient, CinemaConnection BookedBy, string Email, string PosterUrl, bool Paid = false);
+        private sealed record PendingInvoice(TicketInvoice Invoice, CinemaConnection Recipient, CinemaConnection BookedBy, string Email, string PosterUrl, bool Paid = false, Task? QrMail = null);
+        private GmailAccount? gmail;
 
         //API call
         private static readonly HttpClient httpClient = new();
@@ -510,6 +511,9 @@ namespace Task_4
                                 await sender.SendAsync("MUA_LOI|" + result.Error);
                         }
                         break;
+                    case "DA_NHAN_QR":
+                        StartQrMail(JsonSerializer.Deserialize<Guid>(payload), sender);
+                        break;
                     case "XAC_NHAN_THANH_TOAN":
                         await ConfirmPaymentAsync(JsonSerializer.Deserialize<Guid>(payload), sender);
                         break;
@@ -715,16 +719,37 @@ namespace Task_4
                 await order.BookedBy.SendAsync(acknowledgement);
 
             if (newlyPaid)
+                await SendTicketMailAsync(order, TicketMailKind.Receipt);
+        }
+
+        private void StartQrMail(Guid id, CinemaConnection sender)
+        {
+            lock (_khoaVe)
             {
-                try
-                {
-                    string result = await TicketEmail.SendAsync(order.Invoice, order.Email, order.PosterUrl);
-                    GhiLog($"Vé {invoiceId:N} | {result}");
-                }
-                catch (Exception ex)
-                {
-                    GhiLog($"Vé {invoiceId:N} đã thanh toán nhưng chưa xác nhận gửi email ({ex.GetType().Name}). Kiểm tra cấu hình SMTP.");
-                }
+                if (!invoices.TryGetValue(id, out var order) || order.Paid || order.QrMail != null
+                    || !ReferenceEquals(order.Recipient, sender)) return;
+
+                // Ghi nhận lần gửi đầu tiên trước khi nhường luồng cho tác vụ SMTP.
+                invoices[id] = order with { QrMail = SendTicketMailAsync(order, TicketMailKind.Qr) };
+            }
+        }
+
+        private async Task SendTicketMailAsync(PendingInvoice order, TicketMailKind kind)
+        {
+            var account = gmail;
+            string label = kind == TicketMailKind.Qr ? "QR" : "Biên lai";
+            string prefix = $"{label} | {order.Invoice.Id:N}";
+            await Task.Yield();
+            try
+            {
+                if (kind == TicketMailKind.Receipt && order.QrMail != null)
+                    await order.QrMail;
+                string result = await TicketEmail.SendAsync(order.Invoice, order.Email, order.PosterUrl, kind, account);
+                GhiLog($"{prefix} | {result}");
+            }
+            catch (Exception ex)
+            {
+                GhiLog($"{prefix} | Không gửi được thư ({ex.GetType().Name}). Kiểm tra tài khoản SMTP.");
             }
         }
 

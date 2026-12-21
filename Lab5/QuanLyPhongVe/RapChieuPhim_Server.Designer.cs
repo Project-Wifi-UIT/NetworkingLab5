@@ -397,6 +397,10 @@ namespace Task_4
             Controls.Add(new Label { Text = "URL poster", ForeColor = Color.White,
                 AutoSize = true, Location = new Point(8, 597) });
             Controls.Add(txtPoster);
+            btnMail = new Button { Name = "btnMail", Text = "Tài khoản gửi mail",
+                Bounds = new Rectangle(464, 90, 179, 34), UseVisualStyleBackColor = true };
+            btnMail.Click += ConfigureMail;
+            Controls.Add(btnMail);
             var openDesk = new Button { Name = "btnBookTicket", Text = "Book ticket",
                 Bounds = new Rectangle(656, 592, 360, 34), BackColor = Color.PaleTurquoise,
                 ForeColor = Color.MidnightBlue, FlatStyle = FlatStyle.Flat };
@@ -452,6 +456,7 @@ namespace Task_4
         private Button btnApplyPrices;
         private TextBox txtNewFilmName;
         private TextBox txtPoster;
+        private Button btnMail;
         private Label label8;
         private Label label9;
         private NumericUpDown numTicketPrice;

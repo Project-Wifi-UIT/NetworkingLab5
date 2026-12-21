@@ -6,6 +6,14 @@ using MimeKit;
 
 namespace Task_4;
 
+internal enum TicketMailKind { Qr, Receipt }
+
+internal sealed class GmailAccount(string address, string password)
+{
+    internal string Address { get; } = address;
+    internal string Password { get; } = password;
+}
+
 internal static class TicketEmail
 {
     internal static bool ValidAddress(string? value) =>
@@ -17,51 +25,62 @@ internal static class TicketEmail
         Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
         && uri.UserInfo.Length == 0;
 
-    internal static async Task<string> SendAsync(TicketInvoice invoice, string email, string poster)
+    internal static async Task<string> SendAsync(TicketInvoice invoice, string email, string poster,
+        TicketMailKind kind, GmailAccount? account)
     {
-        string? host = Environment.GetEnvironmentVariable("CINEMA_SMTP_HOST");
+        string? host = account == null ? Environment.GetEnvironmentVariable("CINEMA_SMTP_HOST") : "smtp.gmail.com";
         bool preview = string.IsNullOrWhiteSpace(host);
-        string from = preview ? "cinema@example.invalid" : Required("CINEMA_SMTP_USER");
+        string from = preview ? "cinema@example.invalid" : account?.Address ?? Required("CINEMA_SMTP_USER");
         using var message = new MimeMessage();
         message.From.Add(new MailboxAddress("OEC Movie Theatre", from));
         message.To.Add(MailboxAddress.Parse(email));
-        message.Subject = "OEC Movie Theatre | Xác nhận đặt vé";
-        string seats = string.Join(", ", invoice.Seats.Select(s => s.Seat));
-        const string wish = "Chúc bạn xem phim vui vẻ!";
+
+        bool paid = kind == TicketMailKind.Receipt;
+        string heading = paid ? "Biên lai thanh toán thành công" : "Mã QR thanh toán vé";
+        string note = paid ? "Đã thanh toán mô phỏng. Chúc bạn xem phim vui vẻ!"
+            : "Vé đang chờ thanh toán. QR chỉ dùng để mô phỏng. Hãy xác nhận trên ứng dụng Client khi còn kết nối.";
+        message.Subject = $"OEC Movie Theatre | {heading} | {invoice.Id:N}";
+        string receipt = TicketPaymentForm.FormatReceipt(invoice);
         string url = WebUtility.HtmlEncode(poster);
-        var body = new BodyBuilder
+        var body = new BodyBuilder { TextBody = $"{heading}\n{note}\n\n{receipt}\nPoster: {poster}" };
+        string qrHtml = "";
+        if (!paid)
         {
-            TextBody = $"Xin chào {invoice.Customer},\nPhim: {invoice.Title}\nPhòng: {invoice.Room}\nGhế: {seats}\nPoster: {poster}\n{wish}",
-            HtmlBody = $"""
-                <div style="max-width:480px;margin:auto;font:16px Arial;color:#162347">
-                  <p>OEC Movie Theatre · Xác nhận đặt vé</p>
-                  <h2>{WebUtility.HtmlEncode(invoice.Title)}</h2>
-                  <p>Xin chào {WebUtility.HtmlEncode(invoice.Customer)}, bạn đã thanh toán thành công.</p>
-                  <p><b>Phòng {invoice.Room} · Ghế {WebUtility.HtmlEncode(seats)}</b></p>
-                  <a href="{url}"><img width="240" src="{url}" alt="Xem poster phim"></a>
-                  <p>{wish}</p>
-                </div>
-                """
-        };
+            var qr = body.LinkedResources.Add("payment-qr.png", PaymentQr.CreatePng(invoice),
+                new ContentType("image", "png"));
+            qr.ContentId = $"qr-{invoice.Id:N}@cinema.invalid";
+            qrHtml = $"<img width=\"246\" src=\"cid:{qr.ContentId}\" alt=\"QR thanh toán mô phỏng\">";
+        }
+
+        body.HtmlBody = $"""
+            <div style="max-width:520px;margin:auto;font:16px Arial;color:#162347">
+              <p>OEC Movie Theatre</p>
+              <h2>{heading}</h2>
+              <p>{note}</p>
+              {qrHtml}
+              <p>{WebUtility.HtmlEncode(receipt).Replace("\r\n", "<br>")}</p>
+              <a href="{url}"><img width="240" src="{url}" alt="Xem poster phim"></a>
+            </div>
+            """;
         message.Body = body.ToMessageBody();
 
         if (preview)
         {
             string folder = Path.Combine(Path.GetDirectoryName(FilmDatabase.DefaultPath)!, "Preview");
             Directory.CreateDirectory(folder);
-            string path = Path.Combine(folder, $"{invoice.Id:N}.eml");
+            string path = Path.Combine(folder, $"{invoice.Id:N}-{(paid ? "receipt" : "qr")}.eml");
             await message.WriteToAsync(path);
             return $"Chưa cấu hình SMTP. Chỉ lưu bản xem trước tại {path}";
         }
 
-        int port = int.Parse(Environment.GetEnvironmentVariable("CINEMA_SMTP_PORT") ?? "587");
+        int port = account != null ? 587 : int.Parse(Environment.GetEnvironmentVariable("CINEMA_SMTP_PORT") ?? "587");
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         using var smtp = new SmtpClient();
         await smtp.ConnectAsync(host!, port, port == 465 ? SecureSocketOptions.SslOnConnect
             : SecureSocketOptions.StartTls, timeout.Token);
-        await smtp.AuthenticateAsync(from, Required("CINEMA_SMTP_PASSWORD"), timeout.Token);
+        await smtp.AuthenticateAsync(from, account?.Password ?? Required("CINEMA_SMTP_PASSWORD"), timeout.Token);
         await smtp.SendAsync(message, timeout.Token);
-        return "Máy chủ SMTP đã nhận email xác nhận.";
+        return "Máy chủ SMTP đã nhận thư.";
     }
 
     private static string Required(string key) =>
