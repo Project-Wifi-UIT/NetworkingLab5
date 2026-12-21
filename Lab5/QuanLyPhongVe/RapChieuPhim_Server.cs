@@ -337,6 +337,7 @@ namespace Task_4
         public RapChieuPhim_Server()
         {
             InitializeComponent();
+            UpdateMailStatus();
             txtNewFilmName.TextChanged += (_, _) =>
             {
                 string title = txtNewFilmName.Text.Trim();
@@ -373,6 +374,19 @@ namespace Task_4
             {
                 MessageBox.Show("Port phải từ 1 đến 65535.");
                 return;
+            }
+
+            if (PreviewOnly)
+            {
+                var choice = MessageBox.Show(this,
+                    "Chưa cấu hình email. Bạn muốn kết nối Gmail trước khi chạy Server?\n\nYes: đăng nhập Gmail.\nNo: chỉ lưu bản xem trước, không gửi thư.",
+                    "Kết nối email", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning);
+                if (choice == DialogResult.Cancel) return;
+                if (choice == DialogResult.Yes)
+                {
+                    ConfigureMail(this, EventArgs.Empty);
+                    if (PreviewOnly) return;
+                }
             }
 
             _cts = new CancellationTokenSource();
@@ -749,7 +763,7 @@ namespace Task_4
             }
             catch (Exception ex)
             {
-                GhiLog($"{prefix} | Không gửi được thư ({ex.GetType().Name}). Kiểm tra tài khoản SMTP.");
+                GhiLog($"{prefix} | Không gửi được thư. {TicketEmail.Explain(ex)}");
             }
         }
 

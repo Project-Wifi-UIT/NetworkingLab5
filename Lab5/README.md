@@ -9,7 +9,7 @@ Mở Lab5.slnx trong Visual Studio hoặc chạy từ thư mục Lab5 bằng `do
 
 ## Gửi qua SMTP
 
-Trên Server, bấm **Tài khoản gửi mail**, nhập Gmail của rạp và mật khẩu ứng dụng Google gồm 16 ký tự rồi bấm **Áp dụng**. Ứng dụng xác thực khi gửi thư qua smtp.gmail.com cổng 587. Thông tin chỉ giữ trong phiên Server. Email nhập ở Client là địa chỉ nhận vé.
+Trên Server, bấm **Kết nối Gmail** (hoặc **Cấu hình SMTP** nếu đã đặt biến môi trường). Nhân viên nhập Gmail gửi vé và App Password gồm 16 ký tự rồi bấm **Đăng nhập**. Chờ trạng thái **Gmail đã xác thực** trước khi đặt vé. Ứng dụng kiểm tra đăng nhập qua smtp.gmail.com cổng 587 mà không gửi thư thử. Mỗi lần gửi thư sẽ tạo kết nối mới. Tài khoản chỉ dùng trong phiên Server hiện tại. Client nhập địa chỉ người nhận. Nếu chọn xem trước khi khởi động Server, thư chỉ được lưu trên máy và không tự gửi lại khi đăng nhập.
 
 Chọn **Dùng cấu hình mặc định** để quay về các biến môi trường dưới đây. Khi chưa chọn tài khoản và chưa đặt CINEMA_SMTP_HOST, hai bản xem trước có đuôi `-qr.eml` và `-receipt.eml` nằm trong `%LOCALAPPDATA%\Lab5Cinema\Preview`. Dùng dữ liệu giả khi thử.
 
