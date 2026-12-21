@@ -145,6 +145,8 @@ namespace Task_4
                                 {
                                     unpaidInvoices[invoice.Id] = invoice;
                                     ShowPayment(invoice);
+                                    if (serverConnection is { } connection)
+                                        await connection.SendAsync(CinemaMessages.Encode("DA_NHAN_QR", invoice.Id));
                                 }
                             }
                             break;
